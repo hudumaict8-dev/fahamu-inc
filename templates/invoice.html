@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote & Invoice {{ topic.tracking_code }} — Fahamu Incorporated</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; }
+            .invoice-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; max-width: 100% !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans py-8 px-4">
+    <!-- Top Action Bar (Hidden when printing) -->
+    <div class="no-print max-w-3xl mx-auto mb-6 bg-slate-900 text-white p-4 rounded-xl shadow flex flex-wrap justify-between items-center gap-3">
+        {% if is_admin %}
+        <a href="/admin" class="text-xs text-slate-300 hover:text-white font-semibold">← Back to Operations Hub</a>
+        {% else %}
+        <a href="/?track={{ topic.tracking_code }}#tracker" class="text-xs text-slate-300 hover:text-white font-semibold">← Back to Project Tracker</a>
+        {% endif %}
+
+        <div class="flex flex-wrap items-center gap-3">
+            {% if is_admin %}
+            <form action="/admin/topics/{{ topic.id }}/payment" method="post" class="flex flex-wrap items-center gap-2">
+                <input type="hidden" name="redirect_to" value="/admin/topics/{{ topic.id }}/invoice">
+                <label class="text-xs text-slate-400">KES Paid:</label>
+                <input type="number" step="0.01" min="0" name="amount_paid" value="{{ amount_paid }}"
+                       class="w-24 bg-slate-800 border border-slate-700 text-white text-xs rounded px-2 py-1 text-right">
+                <input type="text" name="mpesa_code" value="{{ topic.mpesa_code or '' }}" placeholder="M-Pesa Ref"
+                       class="w-28 bg-slate-800 border border-slate-700 text-white text-xs rounded px-2 py-1 uppercase font-mono">
+                <button type="submit" class="bg-blue-600 hover:bg-blue-500 text-white px-2.5 py-1 rounded text-xs font-semibold">
+                    Record
+                </button>
+            </form>
+            {% endif %}
+
+            <button onclick="window.print()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded text-xs font-bold shadow">
+                Print / Save as PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Printable Quotation / Invoice Sheet -->
+    <div class="invoice-sheet max-w-3xl mx-auto bg-white p-8 md:p-12 rounded-xl shadow-sm border border-slate-200">
+        <div class="flex justify-between items-start border-b border-slate-200 pb-6">
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">FAHAMU INCORPORATED</h1>
+                <p class="text-xs text-slate-500 mt-1">Academic Research, Manuscript Revision & Statistical Analytics</p>
+                <p class="text-xs text-slate-500">Kisii, Kenya • research@fahamu.co.ke</p>
+            </div>
+            <div class="text-right">
+                <span class="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full
+                    {% if topic.payment_status == 'Paid' %}bg-emerald-100 text-emerald-800
+                    {% elif topic.payment_status == 'Deposit Paid' %}bg-amber-100 text-amber-800
+                    {% else %}bg-slate-100 text-slate-700{% endif %}">
+                    {{ 'OFFICIAL RECEIPT / INVOICE' if topic.payment_status == 'Paid' else 'CLIENT QUOTATION & INVOICE' }}
+                </span>
+                <p class="font-mono text-sm font-bold text-slate-900 mt-3">Ref: {{ topic.tracking_code }}</p>
+                <p class="text-xs text-slate-500">Issued: {{ topic.created_at.strftime('%Y-%m-%d') }}</p>
+                {% if topic.deadline %}
+                <p class="text-xs text-slate-500">Target Delivery: <strong>{{ topic.deadline }}</strong></p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6 border-b border-slate-200 text-xs">
+            <div>
+                <p class="uppercase font-bold text-slate-400 tracking-wider mb-1">Prepared For (Client)</p>
+                <p class="text-base font-bold text-slate-900">{{ topic.client_name }}</p>
+                {% if topic.client_contact %}
+                <p class="text-slate-600 mt-0.5">{{ topic.client_contact }}</p>
+                {% endif %}
+            </div>
+            <div class="sm:text-right">
+                <p class="uppercase font-bold text-slate-400 tracking-wider mb-1">Project Specifications</p>
+                <p class="text-slate-700"><strong>Discipline:</strong> {{ topic.discipline }}</p>
+                <p class="text-slate-700"><strong>Style / Software:</strong> {{ topic.citation_style }}</p>
+                <p class="text-slate-700"><strong>Turnaround Tier:</strong> {{ topic.urgency }}</p>
+            </div>
+        </div>
+
+        <div class="py-5">
+            <p class="text-xs uppercase font-bold text-slate-400 tracking-wider">Assignment / Manuscript Title</p>
+            <h2 class="text-base font-bold text-slate-900 mt-1">{{ topic.title }}</h2>
+        </div>
+
+        <table class="w-full text-left border-collapse mt-2 text-xs">
+            <thead>
+                <tr class="border-y border-slate-300 bg-slate-50 text-slate-600 uppercase">
+                    <th class="py-2.5 px-3">Description & Scope</th>
+                    <th class="py-2.5 px-3 text-right">Rate / Factor</th>
+                    <th class="py-2.5 px-3 text-right">Amount (KES)</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+                <tr>
+                    <td class="py-3 px-3">
+                        <p class="font-semibold text-slate-900">Base Research & Consulting Scope ({{ "{:,}".format(billable_words) }} words)</p>
+                        <p class="text-slate-500">Minimum billable floor: 1,000 words @ KES {{ "{:,.2f}".format(base_rate) }} / 1k words</p>
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono">{{ "{:.2f}".format(billable_words / 1000.0) }} units</td>
+                    <td class="py-3 px-3 text-right font-semibold">KES {{ "{:,.2f}".format(base_amount) }}</td>
+                </tr>
+                <tr>
+                    <td class="py-3 px-3">
+                        <p class="font-semibold text-slate-900">Discipline Complexity Factor ({{ topic.discipline }})</p>
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono">{{ "{:.2f}".format(disc_mult) }}x</td>
+                    <td class="py-3 px-3 text-right text-slate-500">Applied</td>
+                </tr>
+                <tr>
+                    <td class="py-3 px-3">
+                        <p class="font-semibold text-slate-900">Turnaround Priority Factor ({{ topic.urgency }})</p>
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono">{{ "{:.2f}".format(urg_mult) }}x</td>
+                    <td class="py-3 px-3 text-right text-slate-500">Applied</td>
+                </tr>
+                {% if topic.is_funded %}
+                <tr>
+                    <td class="py-3 px-3">
+                        <p class="font-semibold text-slate-900">Institutional / Funded Grant Formatting & Compliance</p>
+                    </td>
+                    <td class="py-3 px-3 text-right font-mono">1.10x (+10%)</td>
+                    <td class="py-3 px-3 text-right text-slate-500">Applied</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+
+        <div class="mt-6 flex justify-end">
+            <div class="w-full sm:w-80 space-y-2 text-xs">
+                <div class="flex justify-between text-slate-600">
+                    <span>Total Quoted Fee:</span>
+                    <span class="font-bold text-slate-900">KES {{ "{:,.2f}".format(topic.client_quote) }}</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                    <span>Recommended 50% Deposit:</span>
+                    <span>KES {{ "{:,.2f}".format(deposit_amount) }}</span>
+                </div>
+                <div class="flex justify-between text-emerald-700 font-semibold">
+                    <span>Amount Received:</span>
+                    <span>KES {{ "{:,.2f}".format(amount_paid) }}</span>
+                </div>
+                {% if topic.mpesa_code %}
+                <div class="flex justify-between text-slate-600">
+                    <span>M-Pesa Transaction Ref:</span>
+                    <span class="font-mono font-bold text-slate-900">{{ topic.mpesa_code }}</span>
+                </div>
+                {% endif %}
+                <div class="flex justify-between text-slate-600">
+                    <span>Payment Status:</span>
+                    <span class="font-semibold">{{ topic.payment_status }}</span>
+                </div>
+                <div class="flex justify-between text-sm font-extrabold text-slate-900 border-t-2 border-slate-900 pt-2">
+                    <span>Balance Due:</span>
+                    <span>KES {{ "{:,.2f}".format(balance_due) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-10 pt-6 border-t border-slate-200 text-[11px] text-slate-500 space-y-1">
+            <p class="font-semibold text-slate-700">Engagement & Delivery Terms:</p>
+            <p>• A 50% commitment deposit initiates literature synthesis, methodology drafting, or statistical modeling.</p>
+            <p>• Quote your tracking code (<strong>{{ topic.tracking_code }}</strong>) on all M-Pesa or bank payment references.</p>
+            <p>• Track live progress and download deliverables anytime using your tracking code on the Fahamu Client Portal.</p>
+        </div>
+    </div>
+</body>
+</html>

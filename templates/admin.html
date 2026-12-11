@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Operations Hub — Fahamu Incorporated</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+    <nav class="bg-slate-900 text-white px-6 py-4 shadow">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <h1 class="text-xl font-bold tracking-wide">Fahamu Incorporated</h1>
+                <p class="text-xs text-slate-400">Admin Operations, Team Roster & Billing</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="/admin/export/csv"
+                   class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded font-semibold">
+                    Export Ledger (CSV)
+                </a>
+                <a href="/" class="text-xs text-slate-300 hover:text-white">View Client Site</a>
+                <a href="/logout" class="text-xs bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded font-semibold">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Executive Metrics Bar -->
+    <div class="max-w-7xl mx-auto px-6 pt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Total Leads</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1">{{ total_leads_count }}</p>
+        </div>
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Completed Jobs</p>
+            <p class="text-2xl font-bold text-blue-700 mt-1">{{ completed_count }} <span class="text-xs font-normal text-slate-400">({{ funded_count }} funded)</span></p>
+        </div>
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Collected (M-Pesa / Cash)</p>
+            <p class="text-2xl font-bold text-emerald-700 mt-1">KES {{ "{:,.2f}".format(collected_revenue) }}</p>
+        </div>
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Total Pipeline</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1">KES {{ "{:,.2f}".format(total_pipeline) }}</p>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left Column: Associate & Research Assistant Roster -->
+        <aside class="h-fit">
+            <section class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+                <h2 class="text-lg font-semibold mb-1">Research Team Roster</h2>
+                <p class="text-xs text-slate-500 mb-4">Register associates & research assistants to track workload and KES payouts.</p>
+
+                <form action="/admin/associates/create" method="post" class="space-y-3 pb-4 border-b border-slate-100">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Full Name</label>
+                        <input type="text" name="full_name" required placeholder="e.g., Peter Sure"
+                               class="w-full border rounded px-3 py-1.5 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Role</label>
+                            <select name="role" class="w-full border rounded px-2 py-1.5 text-xs">
+                                <option>Research Associate</option>
+                                <option>Statistical Analyst</option>
+                                <option>Research Assistant</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Specialty</label>
+                            <select name="specialty" class="w-full border rounded px-2 py-1.5 text-xs">
+                                <option>Business & Finance</option>
+                                <option>Statistical Data Analysis</option>
+                                <option>Health & Medicine</option>
+                                <option>Social Sciences</option>
+                                <option>ICT & Engineering</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Phone / Email</label>
+                        <input type="text" name="contact" placeholder="07XX... or email"
+                               class="w-full border rounded px-3 py-1.5 text-xs">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-xs font-semibold">
+                        + Add Team Member
+                    </button>
+                </form>
+
+                <div class="mt-4 space-y-2.5">
+                    {% if associate_stats %}
+                        {% for member in associate_stats %}
+                        <div class="bg-slate-50 border border-slate-200 rounded p-3 text-xs">
+                            <div class="flex justify-between items-start">
+                                <div>
+                                    <p class="font-bold text-slate-900 text-sm">{{ member.full_name }}</p>
+                                    <p class="text-slate-500">{{ member.role }} • {{ member.specialty }}</p>
+                                </div>
+                                <form action="/admin/associates/{{ member.id }}/delete" method="post"
+                                      onsubmit="return confirm('Remove {{ member.full_name }} from active roster?');">
+                                    <button type="submit" class="text-slate-400 hover:text-red-600 font-semibold">✕</button>
+                                </form>
+                            </div>
+                            <div class="mt-2 pt-2 border-t border-slate-200 flex justify-between text-[11px]">
+                                <span class="text-indigo-700 font-semibold">Active Jobs: {{ member.active_jobs }}</span>
+                                <span class="text-amber-700 font-medium">Pending: KES {{ "{:,.0f}".format(member.pending_payout) }}</span>
+                                <span class="text-emerald-700 font-bold">Earned: KES {{ "{:,.0f}".format(member.completed_payout) }}</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-xs text-slate-400 text-center py-2">No associates registered yet. Add your team above.</p>
+                    {% endif %}
+                </div>
+            </section>
+        </aside>
+
+        <!-- Right Column: Search & Multi-Filter Bar + Leads List -->
+        <section class="lg:col-span-2 space-y-4">
+            <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <h2 class="text-lg font-semibold text-slate-900">
+                        Research Leads <span class="text-sm font-normal text-slate-500">(Showing {{ topics|length }} of {{ total_leads_count }})</span>
+                    </h2>
+                    {% if filters.q or filters.status != 'All' or filters.discipline != 'All' or filters.funded_only %}
+                    <a href="/admin" class="text-xs text-red-600 hover:underline font-medium">Reset Filters</a>
+                    {% endif %}
+                </div>
+
+                <form action="/admin" method="get" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                    <input type="text" name="q" value="{{ filters.q }}"
+                           placeholder="Search code (FHM-1001), M-Pesa ref, title, client, or associate..."
+                           class="sm:col-span-5 border rounded px-3 py-1.5 text-xs">
+
+                    <select name="status" class="sm:col-span-3 border rounded px-2.5 py-1.5 text-xs">
+                        <option value="All" {% if filters.status == 'All' %}selected{% endif %}>All Stages</option>
+                        <option value="Open" {% if filters.status == 'Open' %}selected{% endif %}>Open</option>
+                        <option value="In Progress" {% if filters.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                        <option value="Under Review" {% if filters.status == 'Under Review' %}selected{% endif %}>Under Review</option>
+                        <option value="Completed" {% if filters.status == 'Completed' %}selected{% endif %}>Completed</option>
+                    </select>
+
+                    <select name="discipline" class="sm:col-span-4 border rounded px-2.5 py-1.5 text-xs">
+                        <option value="All" {% if filters.discipline == 'All' %}selected{% endif %}>All Disciplines</option>
+                        <option value="Business & Finance" {% if filters.discipline == 'Business & Finance' %}selected{% endif %}>Business & Finance</option>
+                        <option value="Statistical Data Analysis" {% if filters.discipline == 'Statistical Data Analysis' %}selected{% endif %}>Statistical Data Analysis</option>
+                        <option value="Health & Medicine" {% if filters.discipline == 'Health & Medicine' %}selected{% endif %}>Health & Medicine</option>
+                        <option value="Social Sciences" {% if filters.discipline == 'Social Sciences' %}selected{% endif %}>Social Sciences</option>
+                        <option value="ICT & Engineering" {% if filters.discipline == 'ICT & Engineering' %}selected{% endif %}>ICT & Engineering</option>
+                    </select>
+
+                    <div class="sm:col-span-8 flex items-center gap-2 pt-1">
+                        <input type="checkbox" name="funded_only" value="true" id="fundedOnly"
+                               {% if filters.funded_only %}checked{% endif %}>
+                        <label for="fundedOnly" class="text-xs font-medium text-slate-700">Funded Research Leads Only</label>
+                    </div>
+
+                    <div class="sm:col-span-4 flex justify-end pt-1">
+                        <button type="submit" class="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white px-4 py-1.5 rounded text-xs font-semibold">
+                            Apply Filters
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            {% if topics %}
+                {% for topic in topics %}
+                <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
+                    <div class="flex flex-wrap justify-between items-start gap-2">
+                        <div class="flex-1 min-w-[240px]">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-mono text-xs font-bold bg-slate-800 text-white px-2 py-0.5 rounded">
+                                    {{ topic.tracking_code }}
+                                </span>
+                                <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                                    {{ topic.discipline }}
+                                </span>
+                                <span class="text-xs font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                                    {{ topic.citation_style }}
+                                </span>
+                                {% if topic.is_funded %}
+                                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                                    Funded Lead
+                                </span>
+                                {% endif %}
+                                <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded
+                                    {% if topic.status == 'Completed' %}bg-emerald-100 text-emerald-800
+                                    {% elif topic.status == 'Under Review' %}bg-amber-100 text-amber-800
+                                    {% elif topic.status == 'In Progress' %}bg-indigo-100 text-indigo-800
+                                    {% else %}bg-slate-100 text-slate-700{% endif %}">
+                                    {{ topic.status }}
+                                </span>
+                            </div>
+
+                            <h3 class="text-base font-bold mt-2 text-slate-900">{{ topic.title }}</h3>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Client: <strong>{{ topic.client_name }}</strong>
+                                {% if topic.client_contact %} ({{ topic.client_contact }}){% endif %}
+                                | Urgency: <strong>{{ topic.urgency }}</strong>
+                                {% if topic.deadline %} | Due: <strong>{{ topic.deadline }}</strong>{% endif %}
+                                | Target: <strong>{{ topic.word_count }} words</strong>
+                            </p>
+                            {% if topic.assigned_to %}
+                            <p class="text-xs text-indigo-700 font-medium mt-1">Assigned Associate: {{ topic.assigned_to }}</p>
+                            {% endif %}
+                            {% if topic.instructions %}
+                            <pre class="text-xs text-slate-600 bg-slate-50 border-l-2 border-slate-300 pl-2.5 py-1.5 mt-2 whitespace-pre-wrap font-sans">{{ topic.instructions }}</pre>
+                            {% endif %}
+                        </div>
+
+                        <!-- Financial Breakdown + M-Pesa Payment Logger + Invoice -->
+                        <div class="text-right bg-slate-50 border border-slate-200 rounded px-3 py-2 space-y-1.5 min-w-[235px]">
+                            <div class="text-xs text-slate-500">Client Quote: <span class="font-semibold text-slate-800">KES {{ "{:,.2f}".format(topic.client_quote) }}</span></div>
+                            <div class="text-xs text-slate-600">
+                                Paid: <span class="font-bold text-emerald-700">KES {{ "{:,.2f}".format(topic.amount_paid or 0) }}</span>
+                                {% if topic.mpesa_code %}
+                                <span class="font-mono text-[10px] bg-emerald-50 border border-emerald-200 text-emerald-800 px-1.5 py-0.5 rounded ml-1">{{ topic.mpesa_code }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="text-[11px] text-slate-500">Associate Payout: <span class="font-semibold text-slate-700">KES {{ "{:,.2f}".format(topic.associate_payout) }}</span></div>
+
+                            <div class="pt-1 border-t border-slate-200 flex items-center justify-end gap-2">
+                                <span class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded
+                                    {% if topic.payment_status == 'Paid' %}bg-emerald-100 text-emerald-800
+                                    {% elif topic.payment_status == 'Deposit Paid' %}bg-amber-100 text-amber-800
+                                    {% else %}bg-red-50 text-red-700{% endif %}">
+                                    {{ topic.payment_status }}
+                                </span>
+                                <a href="/admin/topics/{{ topic.id }}/invoice"
+                                   class="text-[11px] text-blue-600 hover:underline font-semibold">
+                                    Receipt / Invoice ↗
+                                </a>
+                                <form action="/admin/topics/{{ topic.id }}/delete" method="post" class="inline"
+                                      onsubmit="return confirm('Delete project {{ topic.tracking_code }} and its uploaded files?');">
+                                    <button type="submit" title="Delete Lead" class="text-[11px] text-slate-400 hover:text-red-600 font-bold ml-1">
+                                        🗑
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Quick M-Pesa Payment Form -->
+                            <form action="/admin/topics/{{ topic.id }}/payment" method="post" class="pt-1.5 border-t border-slate-200 flex items-center gap-1">
+                                <input type="number" step="0.01" min="0" name="amount_paid"
+                                       value="{{ topic.amount_paid or 0 }}" placeholder="KES"
+                                       title="Total KES Paid"
+                                       class="w-20 border rounded px-1.5 py-1 text-[11px] bg-white text-right">
+                                <input type="text" name="mpesa_code"
+                                       value="{{ topic.mpesa_code or '' }}" placeholder="M-Pesa Ref"
+                                       title="M-Pesa Transaction Code"
+                                       class="w-24 border rounded px-1.5 py-1 text-[11px] bg-white uppercase font-mono">
+                                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 rounded text-[10px] font-bold">
+                                    Save
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    {% if topic.status == "Open" %}
+                    <form action="/admin/topics/{{ topic.id }}/claim" method="post" class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
+                        {% if associates %}
+                        <select name="associate_name" required class="border rounded px-2.5 py-1 text-xs flex-1 bg-white">
+                            <option value="" disabled selected>Select Registered Associate / Assistant...</option>
+                            {% for a in associates %}
+                            <option value="{{ a.full_name }}">{{ a.full_name }} ({{ a.role }} — {{ a.specialty }})</option>
+                            {% endfor %}
+                        </select>
+                        {% else %}
+                        <input type="text" name="associate_name" required placeholder="Enter Associate Name (or add team on left)"
+                               class="border rounded px-2.5 py-1 text-xs flex-1">
+                        {% endif %}
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs font-medium">
+                            Assign Lead
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    {% if topic.status == "In Progress" %}
+                    <form action="/admin/topics/{{ topic.id }}/status" method="post" class="mt-3 pt-3 border-t border-slate-100 flex justify-end">
+                        <input type="hidden" name="new_status" value="Under Review">
+                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded text-xs font-medium">
+                            Move to Quality Review
+                        </button>
+                    </form>
+                    {% elif topic.status == "Under Review" %}
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex justify-end gap-2">
+                        <form action="/admin/topics/{{ topic.id }}/status" method="post">
+                            <input type="hidden" name="new_status" value="In Progress">
+                            <button type="submit" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1 rounded text-xs font-medium">
+                                Request Revision
+                            </button>
+                        </form>
+                        <form action="/admin/topics/{{ topic.id }}/status" method="post">
+                            <input type="hidden" name="new_status" value="Completed">
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded text-xs font-medium">
+                                Approve & Mark Completed
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <!-- Uploaded Drafts + Expandable Automated Quality Report -->
+                    <div class="mt-3 space-y-2">
+                        {% for draft in drafts if draft.topic_id == topic.id %}
+                        <div class="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs space-y-1.5">
+                            <div class="flex flex-wrap justify-between items-center gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-semibold text-slate-700">v{{ draft.version }}</span>
+                                    <a href="/drafts/{{ draft.id }}/download" class="text-blue-600 hover:underline font-medium">
+                                        Download File
+                                    </a>
+                                    {% if draft.notes %}<span class="text-slate-400">({{ draft.notes }})</span>{% endif %}
+                                </div>
+                                <div class="flex flex-wrap gap-2">
+                                    {% if draft.detected_word_count is not none %}
+                                    <span class="bg-indigo-50 text-indigo-700 font-medium px-2 py-0.5 rounded">
+                                        {{ draft.detected_word_count }} / {{ topic.word_count }} words
+                                    </span>
+                                    {% endif %}
+                                    {% if draft.sample_size is not none %}
+                                    <span class="bg-amber-50 text-amber-700 font-medium px-2 py-0.5 rounded">
+                                        Sample: n = {{ draft.sample_size }} rows
+                                    </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            {% if draft.report %}
+                            <details class="text-[11px] text-slate-600 pt-1 border-t border-slate-200/70">
+                                <summary class="cursor-pointer font-semibold text-slate-700 hover:text-slate-900">
+                                    View Automated Diagnostic Summary
+                                </summary>
+                                <div class="mt-1.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-white p-2 rounded border border-slate-200">
+                                    {% for k, v in draft.report.items() %}
+                                    <div>
+                                        <span class="font-semibold text-slate-500 uppercase">{{ k.replace('_', ' ') }}:</span>
+                                        <span class="text-slate-800">{{ v }}</span>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </details>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    {% if topic.status != "Completed" %}
+                    <form action="/admin/topics/{{ topic.id }}/upload" method="post" enctype="multipart/form-data"
+                          class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                        <input type="file" name="file" required class="text-xs text-slate-600">
+                        <input type="text" name="notes" placeholder="Draft note (e.g., Final Manuscript or SPSS Output)" class="border rounded px-2 py-1 text-xs flex-1">
+                        <button type="submit" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded text-xs font-medium">
+                            Upload & Analyze
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="bg-white p-8 rounded-lg border border-dashed border-slate-300 text-center text-slate-500 text-sm">
+                    No research leads match your current filter criteria.
+                </div>
+            {% endif %}
+        </section>
+    </main>
+</body>
+</html>

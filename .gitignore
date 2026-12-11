@@ -1,0 +1,27 @@
+# Python virtual environment & bytecode
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Secrets & environment variables
+.env
+.env.*
+!.env.example
+
+# Local SQLite database & backups
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded client & associate files (keep the folder structure)
+uploads/*
+!uploads/.gitkeep
+
+# IDE & OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

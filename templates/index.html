@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fahamu Incorporated - Research & Analytics Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+    <nav class="bg-slate-900 text-white px-6 py-4 shadow">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div>
+                <h1 class="text-xl font-bold tracking-wide">Fahamu Incorporated</h1>
+                <p class="text-xs text-slate-400">Academic Research, Manuscript Revision & Statistical Analytics</p>
+            </div>
+            <span class="text-xs bg-emerald-600 px-3 py-1 rounded-full font-medium">Operations Hub</span>
+        </div>
+    </nav>
+
+    <!-- Executive Metrics Bar -->
+    <div class="max-w-7xl mx-auto px-6 pt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Total Leads</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1">{{ topics|length }}</p>
+        </div>
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Funded Leads</p>
+            <p class="text-2xl font-bold text-emerald-700 mt-1">{{ funded_count }}</p>
+        </div>
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Completed</p>
+            <p class="text-2xl font-bold text-blue-700 mt-1">{{ completed_count }}</p>
+        </div>
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
+            <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Pipeline Value</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1">KES {{ "{:,.2f}".format(total_pipeline) }}</p>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Left Column: Complete Client Intake Form -->
+        <section class="bg-white p-6 rounded-lg shadow-sm border border-slate-200 h-fit">
+            <h2 class="text-lg font-semibold mb-4">Submit Research Topic</h2>
+            <form action="/topics/create" method="post" class="space-y-3.5" id="topicForm">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Topic / Manuscript Title</label>
+                    <input type="text" name="title" required placeholder="e.g., SME Credit Access in Kisii County"
+                           class="w-full border rounded px-3 py-2 text-sm">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Client Name</label>
+                        <input type="text" name="client_name" required placeholder="e.g., Dr. J. Omwenga"
+                               class="w-full border rounded px-3 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Phone / Email</label>
+                        <input type="text" name="client_contact" placeholder="07XX... or email"
+                               class="w-full border rounded px-3 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Discipline</label>
+                        <select name="discipline" id="discipline" class="w-full border rounded px-3 py-2 text-sm">
+                            <option>Business & Finance</option>
+                            <option>Statistical Data Analysis</option>
+                            <option>Health & Medicine</option>
+                            <option>Social Sciences</option>
+                            <option>ICT & Engineering</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Style / Tool</label>
+                        <select name="citation_style" class="w-full border rounded px-3 py-2 text-sm">
+                            <option>APA 7th</option>
+                            <option>Harvard</option>
+                            <option>IEEE</option>
+                            <option>SPSS / R / Python</option>
+                            <option>OJS Peer-Review Revision</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Urgency</label>
+                        <select name="urgency" id="urgency" class="w-full border rounded px-2 py-2 text-sm">
+                            <option>Standard</option>
+                            <option>Urgent</option>
+                            <option>Express</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Words</label>
+                        <input type="number" name="word_count" id="word_count" value="3000" min="500" required
+                               class="w-full border rounded px-2 py-2 text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Due Date</label>
+                        <input type="date" name="deadline" class="w-full border rounded px-2 py-2 text-xs">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Scope & Reviewer Notes</label>
+                    <textarea name="instructions" rows="2" placeholder="Specific objectives, methodology, or reviewer comments..."
+                              class="w-full border rounded px-3 py-2 text-sm"></textarea>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" name="is_funded" value="true" id="funded">
+                    <label for="funded" class="text-sm font-medium text-slate-700">Funded Research Lead (+10% Grant Compliance)</label>
+                </div>
+
+                <!-- Live Quote Preview Box -->
+                <div class="bg-slate-900 text-white rounded-md p-3 text-xs flex justify-between items-center">
+                    <div>
+                        <span class="text-slate-400 block">Estimated Client Quote</span>
+                        <span class="text-base font-bold text-emerald-400" id="previewQuote">KES 4,500.00</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-slate-400 block">Associate Share (70%)</span>
+                        <span class="font-semibold text-slate-200" id="previewPayout">KES 3,150.00</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded text-sm font-semibold">
+                    Post Topic Lead
+                </button>
+            </form>
+        </section>
+
+        <!-- Right Column: Active Leads Board -->
+        <section class="lg:col-span-2 space-y-4">
+            <h2 class="text-lg font-semibold">Active Research Leads ({{ topics|length }})</h2>
+            {% if topics %}
+                {% for topic in topics %}
+                <div class="bg-white p-5 rounded-lg shadow-sm border border-slate-200">
+                    <div class="flex flex-wrap justify-between items-start gap-2">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+                                    {{ topic.discipline }}
+                                </span>
+                                <span class="text-xs font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded">
+                                    {{ topic.citation_style }}
+                                </span>
+                                {% if topic.is_funded %}
+                                <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                                    Funded Lead
+                                </span>
+                                {% endif %}
+                                <span class="text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded
+                                    {% if topic.status == 'Completed' %}bg-emerald-100 text-emerald-800
+                                    {% elif topic.status == 'Under Review' %}bg-amber-100 text-amber-800
+                                    {% elif topic.status == 'In Progress' %}bg-indigo-100 text-indigo-800
+                                    {% else %}bg-slate-100 text-slate-700{% endif %}">
+                                    {{ topic.status }}
+                                </span>
+                            </div>
+
+                            <h3 class="text-base font-bold mt-2 text-slate-900">{{ topic.title }}</h3>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Client: <strong>{{ topic.client_name }}</strong>
+                                {% if topic.client_contact %} ({{ topic.client_contact }}){% endif %}
+                                | Urgency: <strong>{{ topic.urgency }}</strong>
+                                {% if topic.deadline %} | Due: <strong>{{ topic.deadline }}</strong>{% endif %}
+                                | Target: <strong>{{ topic.word_count }} words</strong>
+                            </p>
+                            {% if topic.assigned_to %}
+                            <p class="text-xs text-indigo-700 font-medium mt-1">Assigned Associate: {{ topic.assigned_to }}</p>
+                            {% endif %}
+                            {% if topic.instructions %}
+                            <p class="text-xs text-slate-600 bg-slate-50 border-l-2 border-slate-300 pl-2.5 py-1 mt-2">
+                                {{ topic.instructions }}
+                            </p>
+                            {% endif %}
+                        </div>
+
+                        <div class="text-right bg-slate-50 border border-slate-200 rounded px-3 py-2">
+                            <div class="text-xs text-slate-500">Client Quote: <span class="font-semibold text-slate-800">KES {{ "{:,.2f}".format(topic.client_quote) }}</span></div>
+                            <div class="text-xs text-emerald-700 font-bold mt-0.5">Associate Payout: KES {{ "{:,.2f}".format(topic.associate_payout) }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Stage 1: Claim Lead -->
+                    {% if topic.status == "Open" %}
+                    <form action="/topics/{{ topic.id }}/claim" method="post" class="mt-3 pt-3 border-t border-slate-100 flex items-center gap-2">
+                        <input type="text" name="associate_name" required placeholder="Enter Associate / Researcher Name"
+                               class="border rounded px-2.5 py-1 text-xs flex-1">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs font-medium">
+                            Claim Lead
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <!-- Stage 2: Workflow Transitions -->
+                    {% if topic.status == "In Progress" %}
+                    <form action="/topics/{{ topic.id }}/status" method="post" class="mt-3 pt-3 border-t border-slate-100 flex justify-end">
+                        <input type="hidden" name="new_status" value="Under Review">
+                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded text-xs font-medium">
+                            Submit for Peer/Quality Review
+                        </button>
+                    </form>
+                    {% elif topic.status == "Under Review" %}
+                    <div class="mt-3 pt-3 border-t border-slate-100 flex justify-end gap-2">
+                        <form action="/topics/{{ topic.id }}/status" method="post">
+                            <input type="hidden" name="new_status" value="In Progress">
+                            <button type="submit" class="bg-slate-200 hover:bg-slate-300 text-slate-800 px-3 py-1 rounded text-xs font-medium">
+                                Request Revision
+                            </button>
+                        </form>
+                        <form action="/topics/{{ topic.id }}/status" method="post">
+                            <input type="hidden" name="new_status" value="Completed">
+                            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded text-xs font-medium">
+                                Approve & Mark Completed
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <!-- Uploaded Drafts & Automated Diagnostics -->
+                    <div class="mt-3 space-y-1.5">
+                        {% for draft in drafts if draft.topic_id == topic.id %}
+                        <div class="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs flex flex-wrap justify-between items-center gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-semibold text-slate-700">v{{ draft.version }}</span>
+                                <a href="/drafts/{{ draft.id }}/download" class="text-blue-600 hover:underline font-medium">
+                                    Download File
+                                </a>
+                                {% if draft.notes %}<span class="text-slate-400">({{ draft.notes }})</span>{% endif %}
+                            </div>
+                            <div class="flex gap-2">
+                                {% if draft.detected_word_count is not none %}
+                                <span class="bg-indigo-50 text-indigo-700 font-medium px-2 py-0.5 rounded">
+                                    {{ draft.detected_word_count }} / {{ topic.word_count }} words
+                                </span>
+                                {% endif %}
+                                {% if draft.sample_size is not none %}
+                                <span class="bg-amber-50 text-amber-700 font-medium px-2 py-0.5 rounded">
+                                    Sample: n = {{ draft.sample_size }} rows
+                                </span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <!-- Draft Upload & Analyzer Bar -->
+                    {% if topic.status != "Completed" %}
+                    <form action="/topics/{{ topic.id }}/upload" method="post" enctype="multipart/form-data"
+                          class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                        <input type="file" name="file" required class="text-xs text-slate-600">
+                        <input type="text" name="notes" placeholder="Draft note (e.g., Ch. 1-3 or Raw Dataset)" class="border rounded px-2 py-1 text-xs flex-1">
+                        <button type="submit" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1 rounded text-xs font-medium">
+                            Upload & Analyze
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="bg-white p-8 rounded-lg border border-dashed border-slate-300 text-center text-slate-500 text-sm">
+                    No research topics posted yet. Use the form on the left to create your first lead.
+                </div>
+            {% endif %}
+        </section>
+    </main>
+
+    <!-- Live Client Quote Calculator Script -->
+    <script>
+        const discMults = {
+            "Business & Finance": 1.0,
+            "Social Sciences": 1.0,
+            "Statistical Data Analysis": 1.35,
+            "Health & Medicine": 1.25,
+            "ICT & Engineering": 1.30
+        };
+        const urgMults = { "Standard": 1.0, "Urgent": 1.3, "Express": 1.6 };
+
+        function updateQuotePreview() {
+            const words = Math.max(parseInt(document.getElementById("word_count").value) || 1000, 1000);
+            const disc = document.getElementById("discipline").value;
+            const urg = document.getElementById("urgency").value;
+            const funded = document.getElementById("funded").checked ? 1.10 : 1.0;
+
+            const quote = (words / 1000) * 1500 * (discMults[disc] || 1.0) * (urgMults[urg] || 1.0) * funded;
+            const payout = quote * 0.70;
+
+            document.getElementById("previewQuote").textContent = "KES " + quote.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById("previewPayout").textContent = "KES " + payout.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        ["word_count", "discipline", "urgency", "funded"].forEach(id => {
+            document.getElementById(id).addEventListener("input", updateQuotePreview);
+            document.getElementById(id).addEventListener("change", updateQuotePreview);
+        });
+        updateQuotePreview();
+    </script>
+</body>
+</html>
