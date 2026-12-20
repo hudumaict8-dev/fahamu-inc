@@ -4,19 +4,28 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Operations Hub — Fahamu Incorporated</title>
+    <link rel="icon" type="image/jpeg" href="/static/logo.jpg">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
-    <nav class="bg-slate-900 text-white px-6 py-4 shadow">
+    <nav class="bg-slate-900 text-white px-6 py-3.5 shadow">
         <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-3">
-            <div>
-                <h1 class="text-xl font-bold tracking-wide">Fahamu Incorporated</h1>
-                <p class="text-xs text-slate-400">Admin Operations, Team Roster & Billing</p>
-            </div>
+            <a href="/admin" class="flex items-center gap-3 group">
+                <img src="/static/logo.jpg" alt="Fahamu Incorporated Logo"
+                     class="h-11 w-11 rounded-lg object-cover border border-amber-500/40 shadow-sm shrink-0">
+                <div class="leading-tight">
+                    <h1 class="text-xl font-bold tracking-wide text-white group-hover:text-amber-300 transition">Fahamu Incorporated</h1>
+                    <p class="text-xs text-slate-400">Admin Operations, Team Roster & Billing</p>
+                </div>
+            </a>
             <div class="flex items-center gap-3">
                 <a href="/admin/export/csv"
                    class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded font-semibold">
                     Export Ledger (CSV)
+                </a>
+                <a href="/admin/backup/db"
+                   class="text-xs bg-slate-700 hover:bg-slate-600 border border-slate-500 px-3 py-1.5 rounded font-semibold">
+                    Backup DB
                 </a>
                 <a href="/" class="text-xs text-slate-300 hover:text-white">View Client Site</a>
                 <a href="/logout" class="text-xs bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded font-semibold">Logout</a>
@@ -24,7 +33,6 @@
         </div>
     </nav>
 
-    <!-- Executive Metrics Bar -->
     <div class="max-w-7xl mx-auto px-6 pt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200">
             <p class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Total Leads</p>
@@ -45,17 +53,28 @@
     </div>
 
     <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <!-- Left Column: Associate & Research Assistant Roster -->
         <aside class="h-fit">
             <section class="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
                 <h2 class="text-lg font-semibold mb-1">Research Team Roster</h2>
-                <p class="text-xs text-slate-500 mb-4">Register associates & research assistants to track workload and KES payouts.</p>
+                <p class="text-xs text-slate-500 mb-4">Create associate login accounts to assign projects and track KES payouts.</p>
 
                 <form action="/admin/associates/create" method="post" class="space-y-3 pb-4 border-b border-slate-100">
                     <div>
                         <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Full Name</label>
-                        <input type="text" name="full_name" required placeholder="e.g., Peter Sure"
+                        <input type="text" name="full_name" required placeholder="e.g., Trevor Maganda"
                                class="w-full border rounded px-3 py-1.5 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Login Username</label>
+                            <input type="text" name="username" required placeholder="e.g., trevor"
+                                   class="w-full border rounded px-2.5 py-1.5 text-xs lowercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Initial Password</label>
+                            <input type="text" name="password" required placeholder="Set password"
+                                   class="w-full border rounded px-2.5 py-1.5 text-xs">
+                        </div>
                     </div>
                     <div class="grid grid-cols-2 gap-2">
                         <div>
@@ -83,29 +102,37 @@
                                class="w-full border rounded px-3 py-1.5 text-xs">
                     </div>
                     <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded text-xs font-semibold">
-                        + Add Team Member
+                        + Create Associate Account
                     </button>
                 </form>
 
                 <div class="mt-4 space-y-2.5">
                     {% if associate_stats %}
                         {% for member in associate_stats %}
-                        <div class="bg-slate-50 border border-slate-200 rounded p-3 text-xs">
+                        <div class="bg-slate-50 border border-slate-200 rounded p-3 text-xs space-y-2">
                             <div class="flex justify-between items-start">
                                 <div>
                                     <p class="font-bold text-slate-900 text-sm">{{ member.full_name }}</p>
                                     <p class="text-slate-500">{{ member.role }} • {{ member.specialty }}</p>
+                                    <p class="text-[11px] font-mono text-slate-600 mt-0.5">Login: <strong>{{ member.username }}</strong></p>
                                 </div>
                                 <form action="/admin/associates/{{ member.id }}/delete" method="post"
                                       onsubmit="return confirm('Remove {{ member.full_name }} from active roster?');">
                                     <button type="submit" class="text-slate-400 hover:text-red-600 font-semibold">✕</button>
                                 </form>
                             </div>
-                            <div class="mt-2 pt-2 border-t border-slate-200 flex justify-between text-[11px]">
-                                <span class="text-indigo-700 font-semibold">Active Jobs: {{ member.active_jobs }}</span>
+                            <div class="pt-2 border-t border-slate-200 flex justify-between text-[11px]">
+                                <span class="text-indigo-700 font-semibold">Active: {{ member.active_jobs }}</span>
                                 <span class="text-amber-700 font-medium">Pending: KES {{ "{:,.0f}".format(member.pending_payout) }}</span>
                                 <span class="text-emerald-700 font-bold">Earned: KES {{ "{:,.0f}".format(member.completed_payout) }}</span>
                             </div>
+                            <form action="/admin/associates/{{ member.id }}/reset-password" method="post" class="pt-1.5 border-t border-slate-200 flex gap-1">
+                                <input type="text" name="new_password" required placeholder="New password..."
+                                       class="flex-1 border rounded px-2 py-1 text-[11px] bg-white">
+                                <button type="submit" class="bg-slate-700 hover:bg-slate-800 text-white px-2 py-1 rounded text-[10px] font-semibold">
+                                    Reset PW
+                                </button>
+                            </form>
                         </div>
                         {% endfor %}
                     {% else %}
@@ -115,7 +142,6 @@
             </section>
         </aside>
 
-        <!-- Right Column: Search & Multi-Filter Bar + Leads List -->
         <section class="lg:col-span-2 space-y-4">
             <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-200 space-y-3">
                 <div class="flex flex-wrap justify-between items-center gap-2">
@@ -200,15 +226,22 @@
                                 {% if topic.deadline %} | Due: <strong>{{ topic.deadline }}</strong>{% endif %}
                                 | Target: <strong>{{ topic.word_count }} words</strong>
                             </p>
+                            {% if whatsapp_links.get(topic.id) %}
+                            <div class="mt-1.5">
+                                <a href="{{ whatsapp_links[topic.id] }}" target="_blank" rel="noopener"
+                                   class="inline-flex items-center gap-1 text-[11px] font-semibold bg-green-600 hover:bg-green-700 text-white px-2.5 py-1 rounded shadow-xs">
+                                    WhatsApp Client Update ↗
+                                </a>
+                            </div>
+                            {% endif %}
                             {% if topic.assigned_to %}
-                            <p class="text-xs text-indigo-700 font-medium mt-1">Assigned Associate: {{ topic.assigned_to }}</p>
+                            <p class="text-xs text-indigo-700 font-medium mt-1.5">Assigned Associate: {{ topic.assigned_to }}</p>
                             {% endif %}
                             {% if topic.instructions %}
                             <pre class="text-xs text-slate-600 bg-slate-50 border-l-2 border-slate-300 pl-2.5 py-1.5 mt-2 whitespace-pre-wrap font-sans">{{ topic.instructions }}</pre>
                             {% endif %}
                         </div>
 
-                        <!-- Financial Breakdown + M-Pesa Payment Logger + Invoice -->
                         <div class="text-right bg-slate-50 border border-slate-200 rounded px-3 py-2 space-y-1.5 min-w-[235px]">
                             <div class="text-xs text-slate-500">Client Quote: <span class="font-semibold text-slate-800">KES {{ "{:,.2f}".format(topic.client_quote) }}</span></div>
                             <div class="text-xs text-slate-600">
@@ -238,7 +271,6 @@
                                 </form>
                             </div>
 
-                            <!-- Quick M-Pesa Payment Form -->
                             <form action="/admin/topics/{{ topic.id }}/payment" method="post" class="pt-1.5 border-t border-slate-200 flex items-center gap-1">
                                 <input type="number" step="0.01" min="0" name="amount_paid"
                                        value="{{ topic.amount_paid or 0 }}" placeholder="KES"
@@ -298,7 +330,6 @@
                     </div>
                     {% endif %}
 
-                    <!-- Uploaded Drafts + Expandable Automated Quality Report -->
                     <div class="mt-3 space-y-2">
                         {% for draft in drafts if draft.topic_id == topic.id %}
                         <div class="bg-slate-50 border border-slate-200 rounded px-3 py-2 text-xs space-y-1.5">
@@ -308,7 +339,7 @@
                                     <a href="/drafts/{{ draft.id }}/download" class="text-blue-600 hover:underline font-medium">
                                         Download File
                                     </a>
-                                    {% if draft.notes %}<span class="text-slate-400">({{ draft.notes }})</span>{% endif %}
+                                    <span class="text-slate-400">({{ draft.uploaded_by }}{% if draft.notes %} — {{ draft.notes }}{% endif %})</span>
                                 </div>
                                 <div class="flex flex-wrap gap-2">
                                     {% if draft.detected_word_count is not none %}

@@ -1,16 +1,27 @@
 import csv
+import hashlib
+import hmac
 import io
 import json
 import os
 import re
+import secrets
 import shutil
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import quote_plus
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 from fastapi import FastAPI, Depends, Request, Form, UploadFile, File, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 from sqlmodel import Session, select
 from models import create_db_and_tables, get_session, ResearchTopic, DraftSubmission, Associate
@@ -25,6 +36,7 @@ from pricing import (
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = os.getenv("FAHAMU_ADMIN_PASSWORD", "fahamu2026")
 SECRET_KEY = os.getenv("FAHAMU_SECRET_KEY", "fahamu-inc-super-secret-session-key-2026")
+HTTPS_ONLY = os.getenv("FAHAMU_HTTPS_ONLY", "false").strip().lower() == "true"
 
 
 @asynccontextmanager
@@ -38,15 +50,51 @@ app.add_middleware(
     SessionMiddleware,
     secret_key=SECRET_KEY,
     same_site="lax",
-    https_only=False,
+    https_only=HTTPS_ONLY,
 )
 
 os.makedirs("uploads", exist_ok=True)
+os.makedirs("static", exist_ok=True)
+app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 
+# ==========================================
+# SECURITY, PASSWORD HASHING & RBAC HELPERS
+# ==========================================
+
+def hash_password(plain_password: str) -> str:
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 200_000)
+    return f"{salt}${dk.hex()}"
+
+
+def verify_password(plain_password: str, stored_hash: str) -> bool:
+    try:
+        salt, expected_hex = stored_hash.split("$", 1)
+        dk = hashlib.pbkdf2_hmac("sha256", plain_password.encode("utf-8"), salt.encode("utf-8"), 200_000)
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    except Exception:
+        return False
+
+
 def is_admin_authenticated(request: Request) -> bool:
-    return request.session.get("is_admin") is True
+    return request.session.get("role") == "admin"
+
+
+def get_current_associate(
+    request: Request,
+    session: Session = Depends(get_session),
+) -> Optional[Associate]:
+    if request.session.get("role") != "associate":
+        return None
+    assoc_id = request.session.get("associate_id")
+    if not assoc_id:
+        return None
+    assoc = session.get(Associate, assoc_id)
+    if not assoc or not assoc.is_active:
+        return None
+    return assoc
 
 
 def format_kenyan_whatsapp_phone(contact: Optional[str]) -> Optional[str]:
@@ -137,6 +185,28 @@ def build_invoice_context(topic: ResearchTopic, is_admin: bool = False) -> dict:
     }
 
 
+def parse_drafts_list(raw_drafts: list[DraftSubmission]) -> list[dict]:
+    parsed = []
+    for d in raw_drafts:
+        parsed_report = {}
+        if d.analysis_summary:
+            try:
+                parsed_report = json.loads(d.analysis_summary)
+            except Exception:
+                parsed_report = {}
+        parsed.append({
+            "id": d.id,
+            "topic_id": d.topic_id,
+            "version": d.version,
+            "notes": d.notes,
+            "detected_word_count": d.detected_word_count,
+            "sample_size": d.sample_size,
+            "uploaded_by": d.uploaded_by or "System",
+            "report": parsed_report,
+        })
+    return parsed
+
+
 # ==========================================
 # PUBLIC CLIENT PORTAL & LANDING PAGE
 # ==========================================
@@ -177,6 +247,7 @@ def landing_page(
             "newly_submitted_code": submitted,
             "note_added": note_added,
             "is_admin": is_admin_authenticated(request),
+            "is_associate": request.session.get("role") == "associate",
         },
     )
 
@@ -239,6 +310,7 @@ def client_submit_topic(
             detected_word_count=report.get("total_words"),
             sample_size=report.get("sample_size_rows"),
             analysis_summary=json.dumps(report),
+            uploaded_by="Client",
         )
         session.add(draft)
         session.commit()
@@ -290,13 +362,15 @@ def client_view_invoice(
 
 
 # ==========================================
-# ADMIN AUTHENTICATION (LOGIN / LOGOUT)
+# UNIFIED STAFF LOGIN (ADMIN & ASSOCIATES)
 # ==========================================
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     if is_admin_authenticated(request):
         return RedirectResponse(url="/admin", status_code=303)
+    if request.session.get("role") == "associate":
+        return RedirectResponse(url="/associate", status_code=303)
     return templates.TemplateResponse(
         request=request,
         name="login.html",
@@ -309,14 +383,29 @@ def login_submit(
     request: Request,
     username: str = Form(...),
     password: str = Form(...),
+    session: Session = Depends(get_session),
 ):
-    if username.strip().lower() == ADMIN_USERNAME.lower() and password.strip() == ADMIN_PASSWORD:
-        request.session["is_admin"] = True
+    clean_user = username.strip().lower()
+    clean_pass = password.strip()
+
+    if clean_user == ADMIN_USERNAME.lower() and clean_pass == ADMIN_PASSWORD:
+        request.session.clear()
+        request.session["role"] = "admin"
         return RedirectResponse(url="/admin", status_code=303)
+
+    associate = session.exec(
+        select(Associate).where(Associate.username == clean_user)
+    ).first()
+    if associate and associate.is_active and verify_password(clean_pass, associate.password_hash):
+        request.session.clear()
+        request.session["role"] = "associate"
+        request.session["associate_id"] = associate.id
+        return RedirectResponse(url="/associate", status_code=303)
+
     return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={"error": "Invalid admin username or password."},
+        context={"error": "Invalid staff username or password."},
         status_code=401,
     )
 
@@ -325,6 +414,118 @@ def login_submit(
 def logout(request: Request):
     request.session.clear()
     return RedirectResponse(url="/", status_code=303)
+
+
+# ==========================================
+# ASSOCIATE / RESEARCHER WORKSPACE PORTAL
+# ==========================================
+
+@app.get("/associate", response_class=HTMLResponse)
+def associate_dashboard(
+    request: Request,
+    session: Session = Depends(get_session),
+):
+    associate = get_current_associate(request, session)
+    if not associate:
+        return RedirectResponse(url="/login", status_code=303)
+
+    my_topics = session.exec(
+        select(ResearchTopic)
+        .where(ResearchTopic.assigned_to == associate.full_name)
+        .order_by(ResearchTopic.created_at.desc())
+    ).all()
+
+    active_count = sum(1 for t in my_topics if t.status in ("In Progress", "Under Review"))
+    completed_count = sum(1 for t in my_topics if t.status == "Completed")
+    pending_payout = sum(t.associate_payout for t in my_topics if t.status in ("In Progress", "Under Review"))
+    earned_payout = sum(t.associate_payout for t in my_topics if t.status == "Completed")
+
+    topic_ids = [t.id for t in my_topics if t.id is not None]
+    raw_drafts = []
+    if topic_ids:
+        raw_drafts = session.exec(
+            select(DraftSubmission)
+            .where(DraftSubmission.topic_id.in_(topic_ids))
+            .order_by(DraftSubmission.uploaded_at.desc())
+        ).all()
+
+    return templates.TemplateResponse(
+        request=request,
+        name="associate.html",
+        context={
+            "associate": associate,
+            "topics": my_topics,
+            "drafts": parse_drafts_list(raw_drafts),
+            "active_count": active_count,
+            "completed_count": completed_count,
+            "pending_payout": pending_payout,
+            "earned_payout": earned_payout,
+        },
+    )
+
+
+@app.post("/associate/topics/{topic_id}/upload")
+def associate_upload_draft(
+    request: Request,
+    topic_id: int,
+    notes: str = Form(""),
+    file: UploadFile = File(...),
+    session: Session = Depends(get_session),
+):
+    associate = get_current_associate(request, session)
+    if not associate:
+        return RedirectResponse(url="/login", status_code=303)
+
+    topic = session.get(ResearchTopic, topic_id)
+    if not topic or topic.assigned_to != associate.full_name:
+        raise HTTPException(status_code=403, detail="Not authorized for this project")
+
+    existing_drafts = session.exec(
+        select(DraftSubmission).where(DraftSubmission.topic_id == topic_id)
+    ).all()
+    next_version = len(existing_drafts) + 1
+
+    safe_filename = f"topic_{topic_id}_v{next_version}_{file.filename}"
+    file_location = os.path.join("uploads", safe_filename)
+    with open(file_location, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    report = analyze_upload(file_location, target_words=topic.word_count)
+
+    draft = DraftSubmission(
+        topic_id=topic_id,
+        file_path=file_location,
+        version=next_version,
+        notes=notes.strip() or f"Draft submitted by {associate.full_name}",
+        detected_word_count=report.get("total_words"),
+        sample_size=report.get("sample_size_rows"),
+        analysis_summary=json.dumps(report),
+        uploaded_by=associate.full_name,
+    )
+    session.add(draft)
+    session.commit()
+    return RedirectResponse(url="/associate", status_code=303)
+
+
+@app.post("/associate/topics/{topic_id}/submit-review")
+def associate_submit_for_review(
+    request: Request,
+    topic_id: int,
+    session: Session = Depends(get_session),
+):
+    associate = get_current_associate(request, session)
+    if not associate:
+        return RedirectResponse(url="/login", status_code=303)
+
+    topic = session.get(ResearchTopic, topic_id)
+    if not topic or topic.assigned_to != associate.full_name:
+        raise HTTPException(status_code=403, detail="Not authorized for this project")
+
+    if topic.status == "In Progress":
+        topic.status = "Under Review"
+        session.add(topic)
+        session.commit()
+    return RedirectResponse(url="/associate", status_code=303)
 
 
 # ==========================================
@@ -359,6 +560,7 @@ def admin_dashboard(
         associate_stats.append({
             "id": assoc.id,
             "full_name": assoc.full_name,
+            "username": assoc.username,
             "role": assoc.role,
             "specialty": assoc.specialty,
             "contact": assoc.contact,
@@ -400,24 +602,6 @@ def admin_dashboard(
         select(DraftSubmission).order_by(DraftSubmission.uploaded_at.desc())
     ).all()
 
-    drafts = []
-    for d in raw_drafts:
-        parsed_report = {}
-        if d.analysis_summary:
-            try:
-                parsed_report = json.loads(d.analysis_summary)
-            except Exception:
-                parsed_report = {}
-        drafts.append({
-            "id": d.id,
-            "topic_id": d.topic_id,
-            "version": d.version,
-            "notes": d.notes,
-            "detected_word_count": d.detected_word_count,
-            "sample_size": d.sample_size,
-            "report": parsed_report,
-        })
-
     return templates.TemplateResponse(
         request=request,
         name="admin.html",
@@ -427,7 +611,7 @@ def admin_dashboard(
             "total_leads_count": len(all_topics),
             "associates": associates,
             "associate_stats": associate_stats,
-            "drafts": drafts,
+            "drafts": parse_drafts_list(raw_drafts),
             "total_pipeline": total_pipeline,
             "collected_revenue": collected_revenue,
             "funded_count": funded_count,
@@ -513,10 +697,29 @@ def export_financial_ledger_csv(
     )
 
 
+@app.get("/admin/backup/db")
+def download_database_backup(request: Request):
+    if not is_admin_authenticated(request):
+        return RedirectResponse(url="/login", status_code=303)
+
+    db_path = "fahamu.db"
+    if not os.path.exists(db_path):
+        raise HTTPException(status_code=404, detail="Database file not found")
+
+    filename = f"fahamu_backup_{datetime.now(timezone.utc).strftime('%Y-%m-%d')}.db"
+    return FileResponse(
+        path=db_path,
+        media_type="application/octet-stream",
+        filename=filename,
+    )
+
+
 @app.post("/admin/associates/create")
 def create_associate(
     request: Request,
     full_name: str = Form(...),
+    username: str = Form(...),
+    password: str = Form(...),
     role: str = Form("Research Associate"),
     specialty: str = Form("Business & Finance"),
     contact: str = Form(""),
@@ -526,17 +729,41 @@ def create_associate(
         return RedirectResponse(url="/login", status_code=303)
 
     clean_name = full_name.strip()
-    existing = session.exec(
-        select(Associate).where(Associate.full_name == clean_name)
-    ).first()
-    if clean_name and not existing:
-        new_assoc = Associate(
-            full_name=clean_name,
-            role=role,
-            specialty=specialty,
-            contact=contact.strip() or None,
-        )
-        session.add(new_assoc)
+    clean_user = username.strip().lower()
+    clean_pass = password.strip()
+
+    if clean_name and clean_user and clean_pass and clean_user != ADMIN_USERNAME.lower():
+        existing_user = session.exec(
+            select(Associate).where(Associate.username == clean_user)
+        ).first()
+        if not existing_user:
+            new_assoc = Associate(
+                full_name=clean_name,
+                username=clean_user,
+                password_hash=hash_password(clean_pass),
+                role=role,
+                specialty=specialty,
+                contact=contact.strip() or None,
+            )
+            session.add(new_assoc)
+            session.commit()
+    return RedirectResponse(url="/admin", status_code=303)
+
+
+@app.post("/admin/associates/{associate_id}/reset-password")
+def reset_associate_password(
+    request: Request,
+    associate_id: int,
+    new_password: str = Form(...),
+    session: Session = Depends(get_session),
+):
+    if not is_admin_authenticated(request):
+        return RedirectResponse(url="/login", status_code=303)
+
+    assoc = session.get(Associate, associate_id)
+    if assoc and new_password.strip():
+        assoc.password_hash = hash_password(new_password.strip())
+        session.add(assoc)
         session.commit()
     return RedirectResponse(url="/admin", status_code=303)
 
@@ -709,6 +936,7 @@ def upload_draft(
         detected_word_count=report.get("total_words"),
         sample_size=report.get("sample_size_rows"),
         analysis_summary=json.dumps(report),
+        uploaded_by="Admin",
     )
     session.add(draft)
     session.commit()

@@ -3,44 +3,69 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Login — Fahamu Incorporated</title>
+    <title>Staff Login — Fahamu Incorporated</title>
+    <link rel="icon" type="image/jpeg" href="/static/logo.jpg">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-slate-900 min-h-screen flex items-center justify-center p-6 font-sans">
-    <div class="bg-white w-full max-w-md rounded-xl shadow-xl p-8">
-        <div class="text-center mb-6">
-            <span class="text-xs font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full">
-                Restricted Access
-            </span>
-            <h1 class="text-2xl font-bold text-slate-900 mt-3">Fahamu Operations Portal</h1>
-            <p class="text-xs text-slate-500 mt-1">Sign in to manage research leads, payouts, and draft submissions.</p>
+<body class="bg-slate-900 text-slate-800 font-sans min-h-screen flex flex-col">
+    <!-- Top-Left Brand Header -->
+    <header class="w-full px-6 py-4 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <a href="/" class="flex items-center gap-3 group">
+                <img src="/static/logo.jpg" alt="Fahamu Incorporated Logo"
+                     class="h-11 w-11 rounded-lg object-cover border border-amber-500/40 shadow-sm shrink-0">
+                <div class="leading-tight">
+                    <span class="block text-xl font-bold tracking-wide text-white group-hover:text-amber-300 transition">Fahamu Incorporated</span>
+                    <span class="block text-xs text-slate-400">Admin &amp; Associate Portal</span>
+                </div>
+            </a>
+            <a href="/" class="text-xs text-slate-300 hover:text-white font-medium">
+                ← Client Portal
+            </a>
         </div>
+    </header>
 
-        {% if error %}
-        <div class="bg-red-50 border border-red-200 text-red-700 text-xs px-4 py-3 rounded-lg mb-4">
-            {{ error }}
-        </div>
-        {% endif %}
-
-        <form action="/login" method="post" class="space-y-4">
-            <div>
-                <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Admin Username</label>
-                <input type="text" name="username" required autofocus placeholder="admin"
-                       class="w-full border rounded-lg px-3.5 py-2.5 text-sm">
+    <!-- Centered Login Card -->
+    <main class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-xl shadow-xl p-8 space-y-6">
+            <div class="text-center">
+                <span class="text-xs font-bold uppercase tracking-widest text-blue-600 bg-blue-50 px-3 py-1 rounded-full">
+                    Admin &amp; Associate Portal
+                </span>
+                <h1 class="text-2xl font-extrabold text-slate-900 mt-3">Fahamu Incorporated</h1>
+                <p class="text-xs text-slate-500 mt-1">Sign in with your Admin or Research Associate credentials.</p>
             </div>
-            <div>
-                <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Password</label>
-                <input type="password" name="password" required placeholder="••••••••"
-                       class="w-full border rounded-lg px-3.5 py-2.5 text-sm">
-            </div>
-            <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-semibold">
-                Sign In to Portal
-            </button>
-        </form>
 
-        <div class="mt-6 pt-4 border-t border-slate-100 text-center">
-            <a href="/" class="text-xs text-slate-500 hover:text-slate-800">← Back to Client Landing Page</a>
+            {% if error %}
+            <div class="bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg p-3 font-medium">
+                {{ error }}
+            </div>
+            {% endif %}
+
+            <form action="/login" method="post" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Staff Username</label>
+                    <input type="text" name="username" required autofocus placeholder="e.g., admin or associate username"
+                           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Password</label>
+                    <input type="password" name="password" required placeholder="••••••••"
+                           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-600">
+                </div>
+
+                <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-lg text-sm font-semibold shadow">
+                    Sign In to Workspace
+                </button>
+            </form>
+
+            <div class="text-center pt-2 border-t border-slate-100">
+                <a href="/" class="text-xs text-slate-500 hover:text-slate-900 font-medium">
+                    ← Return to Client Portal
+                </a>
+            </div>
         </div>
-    </div>
+    </main>
 </body>
 </html>

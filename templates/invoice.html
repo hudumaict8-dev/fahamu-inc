@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quote & Invoice {{ topic.tracking_code }} — Fahamu Incorporated</title>
+    <link rel="icon" type="image/jpeg" href="/static/logo.jpg">
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
             .no-print { display: none !important; }
-            body { background: white !important; }
+            body { background: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .invoice-sheet { box-shadow: none !important; border: none !important; margin: 0 !important; max-width: 100% !important; }
         }
     </style>
@@ -45,11 +46,15 @@
 
     <!-- Printable Quotation / Invoice Sheet -->
     <div class="invoice-sheet max-w-3xl mx-auto bg-white p-8 md:p-12 rounded-xl shadow-sm border border-slate-200">
-        <div class="flex justify-between items-start border-b border-slate-200 pb-6">
-            <div>
-                <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">FAHAMU INCORPORATED</h1>
-                <p class="text-xs text-slate-500 mt-1">Academic Research, Manuscript Revision & Statistical Analytics</p>
-                <p class="text-xs text-slate-500">Kisii, Kenya • research@fahamu.co.ke</p>
+        <div class="flex justify-between items-start border-b border-slate-200 pb-6 gap-4">
+            <div class="flex items-center gap-3.5">
+                <img src="/static/logo.jpg" alt="Fahamu Incorporated Logo"
+                     class="h-14 w-14 rounded-lg object-cover border border-amber-500/40 shadow-sm shrink-0">
+                <div>
+                    <h1 class="text-2xl font-extrabold tracking-tight text-slate-900 leading-tight">FAHAMU INCORPORATED</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">Academic Research, Manuscript Revision & Statistical Analytics</p>
+                    <p class="text-xs text-slate-500">Kisii, Kenya • research@fahamu.co.ke</p>
+                </div>
             </div>
             <div class="text-right">
                 <span class="text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full

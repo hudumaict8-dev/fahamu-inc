@@ -4,16 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fahamu Incorporated — Academic Research & Statistical Consulting</title>
+    <link rel="icon" type="image/jpeg" href="/static/logo.jpg">
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
     <!-- Top Navigation -->
-    <nav class="bg-slate-900 text-white px-6 py-4 shadow sticky top-0 z-50">
+    <nav class="bg-slate-900 text-white px-6 py-3.5 shadow sticky top-0 z-50">
         <div class="max-w-7xl mx-auto flex justify-between items-center">
-            <div>
-                <a href="/" class="text-xl font-bold tracking-wide">Fahamu Incorporated</a>
-                <span class="hidden sm:inline text-xs text-slate-400 ml-3">Research • Peer-Review Revision • Statistical Analytics</span>
-            </div>
+            <a href="/" class="flex items-center gap-3 group">
+                <img src="/static/logo.jpg" alt="Fahamu Incorporated Logo"
+                     class="h-11 w-11 rounded-lg object-cover border border-amber-500/40 shadow-sm shrink-0">
+                <div class="leading-tight">
+                    <span class="block text-xl font-bold tracking-wide text-white group-hover:text-amber-300 transition">Fahamu Incorporated</span>
+                    <span class="hidden sm:block text-xs text-slate-400">Research • Peer-Review Revision • Statistical Analytics</span>
+                </div>
+            </a>
             <div class="flex items-center gap-4 text-sm">
                 <a href="#services" class="text-slate-300 hover:text-white">Services</a>
                 <a href="#quote" class="text-slate-300 hover:text-white">Get a Quote</a>
@@ -119,163 +124,3 @@
                             <option>ICT & Engineering</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Citation Style / Software</label>
-                        <select name="citation_style" class="w-full border rounded-lg px-3 py-2 text-sm">
-                            <option>APA 7th</option>
-                            <option>Harvard</option>
-                            <option>IEEE</option>
-                            <option>SPSS / R / Python</option>
-                            <option>OJS Peer-Review Revision</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Turnaround</label>
-                        <select name="urgency" id="urgency" class="w-full border rounded-lg px-2.5 py-2 text-sm">
-                            <option>Standard</option>
-                            <option>Urgent</option>
-                            <option>Express</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Target Words</label>
-                        <input type="number" name="word_count" id="word_count" value="3000" min="500" required
-                               class="w-full border rounded-lg px-2.5 py-2 text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Target Date</label>
-                        <input type="date" name="deadline" class="w-full border rounded-lg px-2.5 py-2 text-xs">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Project Objectives / Reviewer Comments</label>
-                    <textarea name="instructions" rows="3" placeholder="Describe your research questions, dataset variables, or journal reviewer feedback..."
-                              class="w-full border rounded-lg px-3 py-2 text-sm"></textarea>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Attach Draft, Rubric, or Dataset (Optional: .docx, .xlsx, .csv, .pdf)</label>
-                    <input type="file" name="initial_file" class="text-xs text-slate-600">
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <input type="checkbox" name="is_funded" value="true" id="funded">
-                    <label for="funded" class="text-xs font-medium text-slate-700">Institutional / Funded Grant Submission (includes grant compliance formatting)</label>
-                </div>
-
-                <!-- Client Quote Estimate Banner (Hides internal payout split) -->
-                <div class="bg-slate-900 text-white rounded-lg p-4 flex justify-between items-center">
-                    <div>
-                        <span class="text-xs text-slate-400 uppercase tracking-wider block">Estimated Project Fee</span>
-                        <span class="text-2xl font-extrabold text-emerald-400" id="clientQuoteDisplay">KES 4,500.00</span>
-                    </div>
-                    <span class="text-xs text-slate-300 max-w-[200px] text-right">
-                        You will receive a Tracking Code immediately upon submission.
-                    </span>
-                </div>
-
-                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-lg text-sm font-bold shadow">
-                    Submit Project Brief
-                </button>
-            </form>
-        </section>
-
-        <!-- Right 5 Cols: Client Project Status Tracker -->
-        <section id="tracker" class="lg:col-span-5 space-y-6">
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-                <h2 class="text-lg font-bold text-slate-900">Track Your Submission</h2>
-                <p class="text-xs text-slate-500 mt-1 mb-4">Enter your Fahamu tracking code (e.g., <strong>FHM-1001</strong>) to check status and download completed deliverables.</p>
-
-                <form action="/#tracker" method="get" class="flex gap-2">
-                    <input type="text" name="track" placeholder="FHM-1001" required
-                           value="{{ tracked_topic.tracking_code if tracked_topic else '' }}"
-                           class="border rounded-lg px-3 py-2 text-sm flex-1 uppercase">
-                    <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-sm font-semibold">
-                        Check Status
-                    </button>
-                </form>
-
-                {% if newly_submitted_code %}
-                <div class="mt-4 bg-emerald-50 border border-emerald-200 text-emerald-900 p-4 rounded-lg text-xs">
-                    <p class="font-bold text-sm">Submission Received!</p>
-                    <p class="mt-1">Save your tracking reference code: <span class="font-mono font-bold bg-white px-2 py-0.5 rounded border">{{ newly_submitted_code }}</span></p>
-                </div>
-                {% endif %}
-
-                {% if track_error %}
-                <div class="mt-4 bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-xs">
-                    {{ track_error }}
-                </div>
-                {% endif %}
-
-                {% if tracked_topic %}
-                <div class="mt-5 pt-5 border-t border-slate-100 space-y-3">
-                    <div class="flex justify-between items-center">
-                        <span class="font-mono text-xs font-bold bg-slate-100 px-2.5 py-1 rounded">{{ tracked_topic.tracking_code }}</span>
-                        <span class="text-xs font-bold uppercase px-2.5 py-1 rounded
-                            {% if tracked_topic.status == 'Completed' %}bg-emerald-100 text-emerald-800
-                            {% elif tracked_topic.status == 'Under Review' %}bg-amber-100 text-amber-800
-                            {% elif tracked_topic.status == 'In Progress' %}bg-indigo-100 text-indigo-800
-                            {% else %}bg-slate-100 text-slate-700{% endif %}">
-                            {{ tracked_topic.status }}
-                        </span>
-                    </div>
-
-                    <h3 class="font-bold text-base text-slate-900">{{ tracked_topic.title }}</h3>
-                    <div class="text-xs text-slate-600 space-y-1">
-                        <p><strong>Discipline:</strong> {{ tracked_topic.discipline }} ({{ tracked_topic.citation_style }})</p>
-                        <p><strong>Scope:</strong> {{ tracked_topic.word_count }} words | {{ tracked_topic.urgency }}</p>
-                        <p><strong>Quoted Fee:</strong> KES {{ "{:,.2f}".format(tracked_topic.client_quote) }}</p>
-                    </div>
-
-                    {% if tracked_drafts %}
-                    <div class="pt-2">
-                        <p class="text-xs font-semibold uppercase text-slate-500 mb-2">Project Files & Deliverables</p>
-                        <div class="space-y-1.5">
-                            {% for d in tracked_drafts %}
-                            <div class="bg-slate-50 border rounded px-3 py-2 text-xs flex justify-between items-center">
-                                <span><strong>v{{ d.version }}</strong> — {{ d.notes or 'Deliverable' }}</span>
-                                <a href="/drafts/{{ d.id }}/download" class="text-blue-600 hover:underline font-semibold">Download</a>
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {% endif %}
-                </div>
-                {% endif %}
-            </div>
-        </section>
-    </main>
-
-    <script>
-        const discMults = {
-            "Business & Finance": 1.0,
-            "Social Sciences": 1.0,
-            "Statistical Data Analysis": 1.35,
-            "Health & Medicine": 1.25,
-            "ICT & Engineering": 1.30
-        };
-        const urgMults = { "Standard": 1.0, "Urgent": 1.3, "Express": 1.6 };
-
-        function updateClientQuote() {
-            const words = Math.max(parseInt(document.getElementById("word_count").value) || 1000, 1000);
-            const disc = document.getElementById("discipline").value;
-            const urg = document.getElementById("urgency").value;
-            const funded = document.getElementById("funded").checked ? 1.10 : 1.0;
-
-            const quote = (words / 1000) * 1500 * (discMults[disc] || 1.0) * (urgMults[urg] || 1.0) * funded;
-            document.getElementById("clientQuoteDisplay").textContent = "KES " + quote.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
-
-        ["word_count", "discipline", "urgency", "funded"].forEach(id => {
-            document.getElementById(id).addEventListener("input", updateClientQuote);
-            document.getElementById(id).addEventListener("change", updateClientQuote);
-        });
-        updateClientQuote();
-    </script>
-</body>
-</html>
