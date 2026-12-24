@@ -19,6 +19,7 @@ except ImportError:
     pass
 
 from fastapi import FastAPI, Depends, Request, Form, UploadFile, File, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
@@ -32,6 +33,7 @@ from pricing import (
     DISCIPLINE_MULTIPLIERS,
     URGENCY_MULTIPLIERS,
 )
+from api import router as mobile_api_router
 
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = os.getenv("FAHAMU_ADMIN_PASSWORD", "fahamu2026")
@@ -52,6 +54,14 @@ app.add_middleware(
     same_site="lax",
     https_only=HTTPS_ONLY,
 )
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.include_router(mobile_api_router)
 
 os.makedirs("uploads", exist_ok=True)
 os.makedirs("static", exist_ok=True)
@@ -951,4 +961,47 @@ def download_draft(draft_id: int, session: Session = Depends(get_session)):
     return FileResponse(
         path=draft.file_path,
         filename=os.path.basename(draft.file_path),
+    )
+# ==========================================
+# STORE COMPLIANCE (PRIVACY & DATA DELETION)
+# ==========================================
+
+@app.get("/privacy", response_class=HTMLResponse)
+def privacy_policy(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="privacy.html",
+        context={},
+    )
+
+
+@app.get("/delete-account", response_class=HTMLResponse)
+def delete_account_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="delete_account.html",
+        context={"submitted": False, "identifier": ""},
+    )
+
+
+@app.post("/delete-account", response_class=HTMLResponse)
+def delete_account_submit(
+    request: Request,
+    request_type: str = Form(...),
+    identifier: str = Form(...),
+    contact: str = Form(...),
+    reason: str = Form(""),
+):
+    log_entry = (
+        f"[{datetime.now(timezone.utc).isoformat()}] "
+        f"Type: {request_type} | ID: {identifier.strip()} | "
+        f"Contact: {contact.strip()} | Reason: {reason.strip()}\n"
+    )
+    with open("deletion_requests.log", "a", encoding="utf-8") as f:
+        f.write(log_entry)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="delete_account.html",
+        context={"submitted": True, "identifier": identifier.strip()},
     )

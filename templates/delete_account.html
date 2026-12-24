@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account &amp; Data Deletion — Fahamu Incorporated</title>
+    <link rel="icon" type="image/jpeg" href="/static/logo.jpg">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+    <nav class="bg-white border-b border-slate-200 px-6 py-3.5 shadow-sm">
+        <div class="max-w-3xl mx-auto flex justify-between items-center">
+            <a href="/" class="flex items-center gap-3">
+                <img src="/static/logo.jpg" alt="Fahamu Incorporated" class="h-10 w-10 rounded-lg object-cover border border-slate-200">
+                <span class="text-lg font-extrabold text-slate-900">Fahamu Incorporated</span>
+            </a>
+            <a href="/" class="text-xs font-semibold text-slate-600 hover:text-slate-900">← Back to Portal</a>
+        </div>
+    </nav>
+
+    <main class="max-w-3xl mx-auto px-6 py-10">
+        <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-200 space-y-5">
+            <div>
+                <h1 class="text-2xl font-extrabold text-slate-900">Account &amp; Data Deletion Request</h1>
+                <p class="text-xs text-slate-500 mt-1">
+                    Use this form to request permanent deletion of your Fahamu Incorporated Associate account or client project data and uploaded files.
+                </p>
+            </div>
+
+            {% if submitted %}
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-900 p-4 rounded-lg text-sm">
+                <p class="font-bold">Deletion Request Received</p>
+                <p class="text-xs mt-1">We have logged your request for <strong>{{ identifier }}</strong>. Our admin team will verify ownership and permanently remove the associated account and files within 7 business days.</p>
+            </div>
+            {% endif %}
+
+            <form action="/delete-account" method="post" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Request Type *</label>
+                    <select name="request_type" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+                        <option value="Client Project & File Deletion">Client — Delete Project Brief &amp; Uploaded Files</option>
+                        <option value="Associate Account Deletion">Associate — Delete Staff Account &amp; Profile</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Tracking Code or Staff Username *</label>
+                    <input type="text" name="identifier" required placeholder="e.g., FHM-1001 or associate_username"
+                           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Registered Email or Phone Number *</label>
+                    <input type="text" name="contact" required placeholder="e.g., 0712 345 678 or email@domain.com"
+                           class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wide text-slate-600 mb-1.5">Additional Details (Optional)</label>
+                    <textarea name="reason" rows="2" placeholder="Any specific files or notes regarding your request..."
+                              class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm"></textarea>
+                </div>
+
+                <button type="submit" class="w-full bg-red-600 hover:bg-red-700 text-white py-2.5 rounded-lg text-sm font-bold shadow-sm transition">
+                    Submit Deletion Request
+                </button>
+            </form>
+        </div>
+    </main>
+</body>
+</html>

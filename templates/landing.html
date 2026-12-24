@@ -8,48 +8,39 @@
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
-    <!-- Main Brand Header -->
-    <header class="bg-slate-900 text-white shadow-md">
-        <!-- Slim Top Navigation Bar -->
-        <nav class="border-b border-slate-800">
-            <div class="max-w-7xl mx-auto px-6 py-2.5 flex flex-wrap justify-between items-center gap-3 text-xs sm:text-sm">
-                <div class="flex items-center gap-5">
-                    <a href="#services" class="text-slate-300 hover:text-white transition">Services</a>
-                    <a href="#quote" class="text-slate-300 hover:text-white transition">Get a Quote</a>
-                    <a href="#tracker" class="text-slate-300 hover:text-white transition">Track Project</a>
+    <!-- Top Navigation (Light Header with Top-Left Logo) -->
+    <nav class="bg-white/95 backdrop-blur border-b border-slate-200 text-slate-800 px-6 py-3.5 shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-4">
+            <a href="/" class="flex items-center gap-3.5 group">
+                <div class="p-1 bg-slate-50 rounded-xl border border-slate-200 shadow-sm shrink-0">
+                    <img src="/static/logo.jpg" alt="Fahamu Incorporated Logo"
+                         class="h-14 w-14 sm:h-16 sm:w-16 rounded-lg object-cover group-hover:scale-[1.03] transition">
                 </div>
-                <div>
-                    {% if is_admin %}
-                    <a href="/admin" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 rounded text-xs font-semibold transition">
-                        Open Admin Portal →
-                    </a>
-                    {% elif is_associate %}
-                    <a href="/associate" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 rounded text-xs font-semibold transition">
-                        Associate Workspace →
-                    </a>
-                    {% else %}
-                    <a href="/login" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white px-3.5 py-1.5 rounded text-xs font-semibold transition">
-                        Admin Login
-                    </a>
-                    {% endif %}
+                <div class="leading-tight">
+                    <span class="block text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 group-hover:text-emerald-700 transition">Fahamu Incorporated</span>
+                    <span class="hidden sm:block text-xs font-medium text-slate-500 mt-0.5">Research • Peer-Review Revision • Statistical Analytics</span>
                 </div>
-            </div>
-        </nav>
-
-        <!-- Centered Enlarged Logo Header -->
-        <div class="max-w-5xl mx-auto px-6 py-8 flex flex-col items-center text-center">
-            <a href="/" class="group flex flex-col items-center">
-                <img src="/static/logo.jpg" alt="Fahamu Incorporated Logo"
-                     class="h-28 w-28 sm:h-32 sm:w-32 rounded-2xl object-cover border-2 border-amber-500/50 shadow-xl group-hover:scale-[1.02] transition">
-                <h1 class="mt-4 text-2xl sm:text-3xl font-extrabold tracking-wide text-white group-hover:text-amber-300 transition">
-                    Fahamu Incorporated
-                </h1>
-                <p class="mt-1 text-xs sm:text-sm text-slate-400 tracking-wide">
-                    Research • Peer-Review Revision • Statistical Analytics
-                </p>
             </a>
+            <div class="flex items-center gap-5 text-sm font-medium">
+                <a href="#services" class="text-slate-600 hover:text-slate-900 transition">Services</a>
+                <a href="#quote" class="text-slate-600 hover:text-slate-900 transition">Get a Quote</a>
+                <a href="#tracker" class="text-slate-600 hover:text-slate-900 transition">Track Project</a>
+                {% if is_admin %}
+                <a href="/admin" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-sm transition">
+                    Open Admin Portal →
+                </a>
+                {% elif is_associate %}
+                <a href="/associate" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-sm transition">
+                    Associate Workspace →
+                </a>
+                {% else %}
+                <a href="/login" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-semibold shadow-sm transition">
+                    Admin Login
+                </a>
+                {% endif %}
+            </div>
         </div>
-    </header>
+    </nav>
 
     <!-- Services Grid (Compact Collapsible Dropdowns) -->
     <section id="services" class="max-w-7xl mx-auto px-6 pt-6 pb-6">
@@ -343,6 +334,17 @@
             </div>
         </section>
     </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white py-6 px-6 text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-3">
+            <span>© 2026 Fahamu Incorporated. All rights reserved.</span>
+            <div class="flex items-center gap-5">
+                <a href="/privacy" class="hover:text-slate-900 transition">Privacy Policy</a>
+                <a href="/delete-account" class="hover:text-slate-900 transition">Account &amp; Data Deletion</a>
+            </div>
+        </div>
+    </footer>
 
     <script>
         const discMults = {
